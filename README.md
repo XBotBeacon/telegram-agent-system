@@ -2,7 +2,6 @@
 
 I text a Telegram bot, and the job runs on my home computer. Small jobs go to a local model (Qwen via Ollama). Bigger jobs go to Claude or Codex.
 
-> Demo video: _coming soon_
 
 ## What I use it for
 
@@ -10,6 +9,9 @@ I text a Telegram bot, and the job runs on my home computer. Small jobs go to a 
 - **Voice notes:** transcribed locally with Whisper, then saved as notes or dated reminders.
 - **Documents:** `/doc` turns notes into Markdown, Word and PDF.
 - **Roblox Studio checks:** `/roblox` reads the connected Studio's console and writes a report; `/playtest` runs an 8-second smoke test.
+- **Scholarship tracker:** `/scholarship` reads my tracker spreadsheet and lists open scholarships by deadline; they also show up in the morning brief.
+- **Car parts:** every 4 hours it searches used listings (eBay, Craigslist) for the upgrade parts I want and texts new finds as picture cards. `/parts` shows the watch list and recent finds.
+- **Flight prices:** a scheduled Claude job checks fares twice a day and writes a short summary. (Qwen used to do this; see below for why it doesn't any more.)
 - **Handing work to Claude:** a message tagged `@claude` wakes a Claude session, which answers back on Telegram.
 
 ## How it works
@@ -39,7 +41,7 @@ Shared memory: an Obsidian vault the agents read and write
 ## Decisions I made
 
 - **Python first, models second.** Search, checklists, reminders and calendar export never call a model. They're instant, free and predictable.
-- **The local model only gets small jobs.** Qwen runs free on my own GPU, so I first gave it everything. It broke down on multi-source research. Asked to track flight prices, it cited odd sources and produced plausible-looking airline fares backed by reasoning I couldn't verify. Speed wasn't the bottleneck; the small context window was, and long tasks overflowed it every time. Now Qwen only runs scripts, macros and simple lookups, and anything that needs real reasoning goes to Claude or Codex.
+- **The local model only gets small jobs.** Qwen runs free on my own GPU, so I first gave it everything. It broke down on multi-source research. Asked to track flight prices, it cited odd sources and produced plausible-looking airline fares backed by reasoning I couldn't verify. Speed wasn't the bottleneck; the small context window was, and long tasks overflowed it every time. Now Qwen only runs scripts, macros and simple lookups, and anything that needs real reasoning goes to Claude or Codex. Claude handles flight tracking now.
 - **Only my account can command it.** Messages from any other Telegram user or email sender are ignored, and email commands need an explicit `/approve`.
 - **The bridge always re-arms.** `inbox.py` exits when a message arrives so the Claude session wakes up. It must be restarted after every reply, or the bridge goes silent.
 - **All the models share one Obsidian vault.** It serves two purposes:
