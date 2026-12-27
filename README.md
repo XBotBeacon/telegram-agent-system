@@ -10,7 +10,7 @@ I text a Telegram bot, and the job runs on my home computer. Small jobs go to a 
 - **Documents:** `/doc` turns notes into Markdown, Word and PDF.
 - **Roblox Studio checks:** `/roblox` reads the connected Studio's console and writes a report; `/playtest` runs an 8-second smoke test.
 - **Scholarship tracker:** `/scholarship` reads my tracker spreadsheet and lists open scholarships by deadline; they also show up in the morning brief.
-- **Car parts:** every 4 hours it searches used listings (eBay, Craigslist) for the upgrade parts I want and texts new finds as picture cards. `/parts` shows the watch list and recent finds.
+- **Car parts:** every 4 hours it searches used listings (the eBay API and a parts-forum feed) for the upgrade parts I want and texts new finds as picture cards. `/parts` shows the watch list and recent finds.
 - **Flight prices:** a scheduled Claude job checks fares twice a day and writes a short summary. (Qwen used to do this; see below for why it doesn't any more.)
 - **Handing work to Claude:** a message tagged `@claude` wakes a Claude session, which answers back on Telegram.
 

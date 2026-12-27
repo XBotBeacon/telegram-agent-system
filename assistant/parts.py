@@ -4,7 +4,6 @@ taillights, carbon buckets...), never OEM replacement bits or half-parts. No AI 
 
 Every 4 hours it mass-searches used listings for each item on WATCH:
   - eBay (official Browse API; EBAY_CLIENT_ID / EBAY_CLIENT_SECRET in .env or ~/agent_os/.env), one search per item
-  - Craigslist auto parts in Las Vegas, LA, OC, Inland Empire, San Diego, Phoenix (broad search, then matched to WATCH)
   - SupraMKV Members Marketplace (B58 parts; matched to WATCH)
 Bimmerpost, Bimmerforums, Reddit and Facebook Marketplace block automated reading.
 
@@ -84,8 +83,6 @@ HALF = ("left ", "right ", "driver side", "passenger side", " lh ", " rh ", "inn
 OEM_JUNK = ("oem", "genuine", "factory")          # stock replacement parts, unless it is a named upgrade
 OEM_OK = ("m performance", "csl", "carbon", "795m", "794m", "796m", "m carbon")
 
-CRAIGSLIST = ["lasvegas", "losangeles", "orangecounty", "inlandempire", "sandiego", "phoenix"]
-CL_QUERIES = ["m340i", "340i g20", "bmw g20", "b58"]
 SUPRAMKV = "https://www.supramkv.com/forums/members-marketplace.47/index.rss"
 
 
@@ -184,33 +181,6 @@ def ebay(settings, log):
     return out
 
 
-def parse_craigslist(page, city):
-    out = []
-    for m in re.finditer(r'<li class="cl-static-search-result" title="([^"]*)">\s*<a href="([^"]+)">(.*?)</li>', page, re.S):
-        title, url, inner = html.unescape(m.group(1)), m.group(2), m.group(3)
-        price = price_in(re.search(r'<div class="price">([^<]*)', inner).group(1)) if '<div class="price">' in inner else None
-        where = re.search(r'<div class="location">\s*([^<]*?)\s*</div>', inner)
-        out.append({"id": "cl:" + url.rstrip("/").rsplit("/", 1)[-1], "site": "Craigslist", "title": title, "price": price,
-                    "url": url, "photo": "", "posted": None, "where": html.unescape(where.group(1)) if where else city})
-    return out
-
-
-def craigslist(log):
-    out, seen = [], set()
-    for city in CRAIGSLIST:
-        for q in CL_QUERIES:
-            try:
-                page = _get(f"https://{city}.craigslist.org/search/pta?query={quote_plus(q)}")
-            except Exception as exc:
-                log(f"Craigslist {city} failed ({type(exc).__name__})")
-                break
-            for it in parse_craigslist(page, city):
-                if it["id"] not in seen:
-                    seen.add(it["id"]); out.append(it)
-            time.sleep(1.5)
-    return out
-
-
 def parse_rss(text, site):
     out = []
     for e in ET.fromstring(text).findall(".//item"):
@@ -288,7 +258,7 @@ def collect(settings, store, force=False):
     store.set("parts_checked", datetime.now(settings.zone).strftime("%a %b %d %I:%M %p"))
     log = lambda m: store.log("parts", m)
     listings = []
-    for name, fn in (("eBay", lambda: ebay(settings, log)), ("Craigslist", lambda: craigslist(log)), ("SupraMKV", lambda: supramkv(log))):
+    for name, fn in (("eBay", lambda: ebay(settings, log)), ("SupraMKV", lambda: supramkv(log))):
         try:
             listings += fn()
         except Exception as exc:
@@ -351,7 +321,7 @@ def send_everything_now(settings, store):
     2026-11-08, to see the whole market). Later checks keep the 3-day rule and skip what was sent here."""
     log = lambda m: store.log("parts", m)
     listings = []
-    for fn in (lambda: ebay(settings, log), lambda: craigslist(log), lambda: supramkv(log)):
+    for fn in (lambda: ebay(settings, log), lambda: supramkv(log)):
         try:
             listings += fn()
         except Exception as exc:
@@ -410,7 +380,7 @@ def command(engine, arg):
         lines.append(f"Searched just now: {c.get('listings', 0)} listings, {n} new find{'s' if n != 1 else ''}.")
     else:
         lines.append(f"Last check: {engine.db.get('parts_checked', 'not yet')} (every {EVERY_HOURS} h). /parts now searches right away.")
-    lines.append("Sources: " + ("eBay, " if cid and secret else "") + "Craigslist (LV, LA, OC, IE, SD, PHX), SupraMKV")
+    lines.append("Sources: " + ("eBay, " if cid and secret else "") + "SupraMKV")
     lines.append("Watching: " + ", ".join(w[0] for w in WATCH))
     recent = [r for r in engine.db.items("part_find", limit=50) if time.time() - r["created"] < 3 * 86400]
     if recent:

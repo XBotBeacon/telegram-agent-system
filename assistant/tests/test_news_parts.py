@@ -73,11 +73,7 @@ class PartsFinderTests(unittest.TestCase):
         self.assertTrue(parts.verdict("M carbon bucket seats", 10000).startswith("Not worth it"))
         self.assertTrue(parts.verdict("Port injection / fuel", 600).startswith("Good deal"))
 
-    def test_craigslist_and_forum_parsing(self):
-        page = ('<li class="cl-static-search-result" title="G20 M340i rear diffuser">\n<a href="https://x.craigslist.org/view/d/a/AbC123">'
-                '<div class="title">t</div><div class="details"><div class="price">$1,150</div><div class="location">\n Henderson\n</div></div></a></li>')
-        got = parts.parse_craigslist(page, "lasvegas")
-        self.assertEqual((got[0]["id"], got[0]["price"], got[0]["where"]), ("cl:AbC123", 1150.0, "Henderson"))
+    def test_price_parsing(self):
         self.assertEqual(parts.price_in("FS: Dragy box $65 shipped"), 65.0)
 
 
