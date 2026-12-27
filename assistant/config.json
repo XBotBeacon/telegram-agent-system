@@ -1,0 +1,37 @@
+{
+  "name": "Andrew Assistant",
+  "timezone": "America/Los_Angeles",
+  "model": "qwen3.5:4b",
+  "ollama_url": "http://127.0.0.1:11434",
+  "legacy_env": "C:/Users/you/OneDrive/Desktop/agent_os/.env",
+  "vault": "C:/Users/you/OneDrive/Desktop/Agentic OS",
+  "morning_time": "07:00",
+  "followup_time": "17:00",
+  "mail_interval_seconds": 600,
+  "mail_lookback_days": 45,
+  "mail_batch_size": 30,
+  "quiet_hours": [
+    22,
+    7
+  ],
+  "telegram_enabled": true,
+  "bridge_enabled": true,
+  "calendar_id": "primary",
+  "calendar_credentials": "state/google_client.json",
+  "calendar_token": "state/google_token.json",
+  "voice_model": "base.en",
+  "voice_device": "cpu",
+  "roblox_command": "",
+  "roblox_studio_id": "",
+  "roblox_projects": [
+    "C:/Users/you/OneDrive/Desktop/agent_os/mukbang_delivery_work",
+    "C:/Users/you/OneDrive/Desktop/agent_os/mukbang_rojo_staging"
+  ],
+  "news_feeds": [],
+  "watch_pages": [],
+  "command_email_prefix": "[assistant]",
+  "command_email_senders": [
+    "you@example.com",
+    "you@example.com"
+  ]
+}
