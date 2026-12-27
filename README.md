@@ -39,14 +39,19 @@ Shared memory: an Obsidian vault the agents read and write
 ## Decisions I made
 
 - **Python first, models second.** Search, checklists, reminders and calendar export never call a model. They're instant, free and predictable.
-- **The local model only gets small jobs.** _[Andrew: what happened when Qwen got bigger ones]_
+- **The local model only gets small jobs.** Qwen is a persistent, capable little model, but its limits show quickly. When I asked it to track flight prices, it pulled from strange sources. It quoted believable prices from real airlines, but the reasoning in between was junk and looked made up. Speed wasn't the problem, since my PC handles it fine. The small context window was: at this parameter count it always ran out. So I changed what it gets. It's great as a simple agent that runs macros, scripts and basic searches. Anything past fetching and calling tools now goes to Claude or Codex.
 - **Only my account can command it.** Messages from any other Telegram user or email sender are ignored, and email commands need an explicit `/approve`.
 - **The bridge always re-arms.** `inbox.py` exits when a message arrives so the Claude session wakes up. It must be restarted after every reply, or the bridge goes silent.
-- _[Andrew: why all the models share one Obsidian vault]_
+- **All the models share one Obsidian vault.** It works like a task log, labelled by who did what, like git with names on it. If anything breaks, I can see what was done, how, when and by which model. Each project also gets one shared goal in a short, readable `.md`. For my keepsake business, every product has a README with its cost and manufacturing constraints, design choices and how it was executed. Any model or chat, whatever it has in context, can read the whole picture and what other models already tried before it starts. It can learn from their mistakes instead of repeating them.
 
 ## What broke
 
-_[Andrew: the vacation story: what failed, why, and what you changed]_
+While I was away on vacation, I left the agents building 3D product models for my business. When I got back, most of them were rubbish. None met the quality standards I had written for them to follow. Worse, the longer I was away, the more the agents accepted lower-quality work and labelled bad work as on par.
+
+The cause was my own rules: they were too loose and too vague to stand in for my judgement. I rewrote how the agents judge work:
+- a fixed quality baseline, with my two best pieces shown next to every new one;
+- a separate reviewer that didn't build the piece;
+- a step-by-step procedure for telling good work from bad.
 
 Another failure: two programs polled the same Telegram bot at once. Telegram only allows one poller, so messages went to whichever grabbed them first (HTTP 409). The fix was one poller per bot and a reset token.
 
