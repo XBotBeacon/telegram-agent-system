@@ -44,7 +44,7 @@ Shared memory: an Obsidian vault the agents read and write
 - **The local model only gets small jobs.** Qwen runs free on my own GPU, so I first gave it everything. It broke down on multi-source research. Asked to track flight prices, it cited odd sources and produced plausible-looking airline fares backed by reasoning I couldn't verify. Speed wasn't the bottleneck; the small context window was, and long tasks overflowed it every time. Now Qwen only runs scripts, macros and simple lookups, and anything that needs real reasoning goes to Claude or Codex. Claude handles flight tracking now.
 - **Only my account can command it.** Messages from any other Telegram user are ignored. Emails with the subject `[assistant]` only stage a document request, which runs after I reply `/approve <id>` on Telegram. The Claude bridge's direct email intake is switched off (`DIRECT_EMAIL_ENABLED = False` in `claude_bridge/inbox.py`): it trusted the From header, which can be forged, so I disabled it until it checks DKIM/SPF.
 - **The bridge always re-arms.** `inbox.py` exits when a message arrives so the Claude session wakes up. It must be restarted after every reply, or the bridge goes silent.
-- **All the models share one Obsidian vault.** It serves two purposes:
+- **All the models share one Obsidian vault.** The vault and the agent instructions live outside this repo (`config.json` only points at it), but it's central to how I run the system. It serves two purposes:
   - **An audit trail:** every agent logs what it did, when, and that it was the one who did it. When something breaks, I can trace it.
   - **Shared context:** each project has a short goal file, and each product its own README with cost limits, manufacturing constraints and past design decisions. Any agent can read the whole picture, including what others already tried and got wrong, before it starts.
 
@@ -77,10 +77,11 @@ python -m unittest discover -s tests
 ## Run it yourself
 
 1. Install Python 3.11+ and [Ollama](https://ollama.com), then run `ollama pull qwen3.5:4b`.
-2. Run `pip install -r assistant/requirements.txt`.
+2. In `assistant/`, create a virtual environment and install the requirements: `python -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`. `Start Assistant.ps1` expects `assistant\.venv`.
 3. Copy `.env.example` to `.env` and fill in your own bot token and Telegram user id.
 4. Edit `assistant/config.json` with your paths and timezone.
 5. Run `assistant/Start Assistant.bat`, then open http://127.0.0.1:8765.
+6. Optional Claude bridge: set the paths at the top of `claude_bridge/common.py` and `claude_bridge/inbox.py` (`ENV_PATH`, `ASSISTANT`) to your own folders.
 
 ## Who wrote what
 

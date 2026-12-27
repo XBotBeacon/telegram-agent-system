@@ -9,7 +9,7 @@ ENV_PATH = r"C:\Users\you\OneDrive\Desktop\agent_os\.env"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.path.join(HERE, "state.json")
 
-# "@claude" as its own word; "@anderdingus" belongs to Codex and is left alone.
+# "@claude" as its own word; "@anderdingus" belongs to the assistant (Qwen, or Codex with "codex:") and is left alone.
 CLAUDE_TAG = re.compile(r"(?i)(?<![\w@])@claude\b")
 CODEX_TAG = re.compile(r"(?i)@anderdingus\b")
 

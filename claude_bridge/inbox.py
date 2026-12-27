@@ -2,8 +2,8 @@
 Wait for the next "@claude" request, then exit.
 
 Telegram, dashboard and personal Gmail requests arrive through the aiWork
-assistant's queue (it owns the Telegram bot). School email is read here directly
-over IMAP, since the assistant's email relay covers only the personal account.
+assistant's queue (it owns the Telegram bot). Direct IMAP email intake is
+switched off (DIRECT_EMAIL_ENABLED below): it trusted a forgeable From header.
 
 Run in the background from the Claude chat: when this prints and exits, the chat
 wakes up, reads the JSON lines, answers, and starts this again.
