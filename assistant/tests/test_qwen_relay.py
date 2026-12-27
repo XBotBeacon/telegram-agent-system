@@ -62,6 +62,44 @@ class QwenRelayTests(unittest.TestCase):
         self.assertEqual(remote_bridge.claim(e.db, "qwen")["id"], request["id"])
         self.assertEqual(self.outbox(e), [])
 
+    def test_failing_request_does_not_block_the_queue(self):
+        e = Engine(self.s)
+        e.command("@anderdingus Bad one", "telegram:b1", channel="telegram")
+        e.command("@anderdingus Good one", "telegram:b2", channel="telegram")
+        bad = remote_bridge.claim(e.db, "qwen")
+        self.assertEqual(bad["text"], "Bad one")
+        self.assertEqual(remote_bridge.release(e.db, bad["id"], bad["lease"]), "pending")
+        # The failed request goes to the back of the line, so the next one is served.
+        self.assertEqual(remote_bridge.claim(e.db, "qwen")["text"], "Good one")
+
+    def test_request_is_dropped_with_a_notice_after_max_attempts(self):
+        e = Engine(self.s)
+        e.command("@anderdingus Always fails", "telegram:f1", channel="telegram")
+        for i in range(remote_bridge.MAX_ATTEMPTS):
+            r = remote_bridge.claim(e.db, "qwen")
+            status = remote_bridge.release(e.db, r["id"], r["lease"])
+        self.assertEqual(status, "failed")
+        self.assertIsNone(remote_bridge.claim(e.db, "qwen"))
+        self.assertIn("couldn't answer", self.outbox(e)[0])
+
+    def test_claim_left_by_a_crash_is_recovered(self):
+        e = Engine(self.s)
+        e.command("@anderdingus Crashed", "telegram:c1", channel="telegram")
+        e.command("@anderdingus Waiting", "telegram:c2", channel="telegram")
+        crashed = remote_bridge.claim(e.db, "qwen")
+        self.assertIsNone(remote_bridge.claim(e.db, "qwen"))  # still within the lease window
+        with e.db.connect() as c:
+            c.execute("UPDATE remote_requests SET claimed=? WHERE id=?", (0, crashed["id"]))
+        self.assertEqual(remote_bridge.claim(e.db, "qwen")["text"], "Waiting")
+
+    def test_codex_claims_are_never_replayed(self):
+        e = Engine(self.s)
+        rid = remote_bridge.queue(e.db, "t:x", "do it", "telegram", agent="codex")
+        first = remote_bridge.claim(e.db, "codex")
+        with e.db.connect() as c:
+            c.execute("UPDATE remote_requests SET claimed=? WHERE id=?", (0, rid))
+        self.assertIsNone(remote_bridge.claim(e.db, "codex"))
+
 
 if __name__ == "__main__":
     unittest.main()

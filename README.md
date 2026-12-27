@@ -42,7 +42,7 @@ Shared memory: an Obsidian vault the agents read and write
 
 - **Python first, models second.** Search, checklists, reminders and calendar export never call a model. They're instant, free and predictable.
 - **The local model only gets small jobs.** Qwen runs free on my own GPU, so I first gave it everything. It broke down on multi-source research. Asked to track flight prices, it cited odd sources and produced plausible-looking airline fares backed by reasoning I couldn't verify. Speed wasn't the bottleneck; the small context window was, and long tasks overflowed it every time. Now Qwen only runs scripts, macros and simple lookups, and anything that needs real reasoning goes to Claude or Codex. Claude handles flight tracking now.
-- **Only my account can command it.** Messages from any other Telegram user are ignored. Emails with the subject `[assistant]` only stage a document request, which runs after I reply `/approve <id>` on Telegram. The Claude bridge's direct email intake is switched off (`DIRECT_EMAIL_ENABLED = False` in `claude_bridge/inbox.py`): it trusted the From header, which can be forged, so I disabled it until it checks DKIM/SPF.
+- **Only my account can command it.** Messages from any other Telegram user are ignored. Emails with the subject `[assistant]` only stage a document request, which runs after I reply `/approve <id>` on Telegram. The Claude bridge's direct email intake is switched off (`DIRECT_EMAIL_ENABLED = False` in `claude_bridge/inbox.py`): it trusted the From header, which can be forged, so I disabled it until it checks DKIM/SPF. Emails I send myself tagged `@claude` or `@anderdingus` do run without `/approve`: they come in only through my own Gmail account, which the assistant reads through Google's API, and only messages sent from that account to itself are accepted.
 - **The bridge always re-arms.** `inbox.py` exits when a message arrives so the Claude session wakes up. It must be restarted after every reply, or the bridge goes silent.
 - **All the models share one Obsidian vault.** The vault and the agent instructions live outside this repo (`config.json` only points at it), but it's central to how I run the system. It serves two purposes:
   - **An audit trail:** every agent logs what it did, when, and that it was the one who did it. When something breaks, I can trace it.
@@ -58,6 +58,8 @@ My rules were the problem. They were too loose and too easy to read generously. 
 - an explicit checklist for what counts as good, so the standard can't drift.
 
 **Lost messages.** Two programs polled the same Telegram bot at once. Telegram only allows one poller, so messages went to whichever grabbed them first (HTTP 409). The fix was one poller per bot and a reset token.
+
+**One bad message blocked Qwen.** A request that kept failing went straight back to the front of Qwen's queue, and a crash partway through left a claim that was never released, so everything behind it waited forever. Now a failed request goes to the back of the line, a claim left by a crash is recovered after 10 minutes, and after 3 failed tries the request is dropped with a Telegram notice. Only Qwen requests are retried, because Qwen only writes a reply; Codex and Claude claims are never replayed. Tests cover all of this.
 
 ## What it can't do yet
 

@@ -18,6 +18,11 @@ from mail_parser import agent_command
 OWNER = "you@example.com"
 HANDLE = "@anderdingus"
 # Requests are routed to one agent; each agent claims only its own.
+# Qwen only writes a reply (its handoffs are idempotent), so a Qwen request may be
+# retried. After MAX_ATTEMPTS failures it is marked failed so it can't block the queue.
+REPLAYABLE = {"qwen"}
+MAX_ATTEMPTS = 3
+STALE_SECONDS = 600
 AGENTS = {"qwen": ("Qwen", "@anderdingus", "chat_relay"),
           "codex": ("Codex", "/codex", "chat_relay"),
           "claude": ("Claude", "@claude or /claude", "claude_relay")}
@@ -30,6 +35,8 @@ def init(db):
           created REAL NOT NULL, claimed REAL, lease TEXT, reply TEXT, completed REAL)''')
         if "agent" not in [r[1] for r in c.execute("PRAGMA table_info(remote_requests)")]:
             c.execute("ALTER TABLE remote_requests ADD COLUMN agent TEXT NOT NULL DEFAULT 'codex'")
+        if "attempts" not in [r[1] for r in c.execute("PRAGMA table_info(remote_requests)")]:
+            c.execute("ALTER TABLE remote_requests ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
     if not db.get("remote_started_at"):
         db.set("remote_started_at", datetime.now(timezone.utc).isoformat())
 
@@ -64,6 +71,11 @@ def claim(db, agent="codex"):
     if not enabled(db,switch): return None
     with db.connect() as c:
         c.execute("BEGIN IMMEDIATE")
+        if agent in REPLAYABLE:
+            # A claim left behind by a crash is treated as one failed attempt.
+            for old in c.execute("SELECT id FROM remote_requests WHERE status='processing' AND agent=? AND claimed<?",
+                                 (agent,time.time()-STALE_SECONDS)).fetchall():
+                _fail_attempt(c,old["id"])
         # An unfinished claim blocks that agent's later requests. Never replay possibly applied actions.
         if c.execute("SELECT 1 FROM remote_requests WHERE status='processing' AND agent=?",(agent,)).fetchone(): return None
         r=c.execute("SELECT * FROM remote_requests WHERE status='pending' AND agent=? AND (channel!='email' OR ?=1) ORDER BY created LIMIT 1",(agent,int(enabled(db,"email_relay")))).fetchone()
@@ -95,10 +107,26 @@ def complete(db, rid, lease, reply, email_sent=False):
                           ("remote:"+rid+":reply:"+str(i),json.dumps({"text":body[i:i+3800]}),time.time()))
         c.execute("UPDATE remote_requests SET status='completed',reply=?,completed=? WHERE id=?",(reply,time.time(),rid))
 
+def _fail_attempt(c, rid):
+    """Count one failed attempt. Requeue it, or mark it failed and tell the owner once it has used its attempts."""
+    row=c.execute("SELECT agent,attempts FROM remote_requests WHERE id=?",(rid,)).fetchone()
+    attempts=row["attempts"]+1
+    if attempts>=MAX_ATTEMPTS:
+        c.execute("UPDATE remote_requests SET status='failed',attempts=?,claimed=NULL,lease=NULL,completed=? WHERE id=?",(attempts,time.time(),rid))
+        text=AGENTS[row["agent"]][0]+" couldn't answer request "+rid[:8]+" after "+str(attempts)+" tries, so I skipped it. Send it again if you still need it."
+        c.execute("INSERT OR IGNORE INTO outbox(source,payload,created) VALUES(?,?,?)",("remote:"+rid+":failed",json.dumps({"text":text}),time.time()))
+        return "failed"
+    # Sent to the back of the line so later requests aren't stuck behind it.
+    c.execute("UPDATE remote_requests SET status='pending',attempts=?,claimed=NULL,lease=NULL,created=? WHERE id=?",(attempts,time.time(),rid))
+    return "pending"
+
 def release(db, rid, lease):
-    """Return a claim to the queue after a failure that applied nothing (e.g. Ollama down)."""
+    """Return a claim to the queue after a failure that applied nothing (e.g. Ollama down).
+    Returns the request's new status: 'pending', or 'failed' once it has used MAX_ATTEMPTS."""
     with db.connect() as c:
-        c.execute("UPDATE remote_requests SET status='pending',claimed=NULL,lease=NULL WHERE id=? AND lease=? AND status='processing'",(rid,lease))
+        c.execute("BEGIN IMMEDIATE")
+        if not c.execute("SELECT 1 FROM remote_requests WHERE id=? AND lease=? AND status='processing'",(rid,lease)).fetchone():return None
+        return _fail_attempt(c,rid)
 
 def import_records(db, data):
     init(db)
