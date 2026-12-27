@@ -74,7 +74,7 @@ cd assistant
 python -m unittest discover -s tests
 ```
 
-60 tests cover routing, mail rules, calendar export, the Qwen relay and the Claude watch.
+64 tests cover routing, mail rules, calendar export, the Qwen relay and its queue recovery, and the Claude watch.
 
 ## Run it yourself
 
