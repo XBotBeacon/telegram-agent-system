@@ -1,0 +1,10 @@
+.env
+*.env
+__pycache__/
+state/
+logs/
+output/
+*.db
+*.sqlite
+reply_*.txt
+claude_bridge/state.json
