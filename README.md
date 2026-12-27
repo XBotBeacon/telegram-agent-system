@@ -42,7 +42,7 @@ Shared memory: an Obsidian vault the agents read and write
 
 - **Python first, models second.** Search, checklists, reminders and calendar export never call a model. They're instant, free and predictable.
 - **The local model only gets small jobs.** Qwen runs free on my own GPU, so I first gave it everything. It broke down on multi-source research. Asked to track flight prices, it cited odd sources and produced plausible-looking airline fares backed by reasoning I couldn't verify. Speed wasn't the bottleneck; the small context window was, and long tasks overflowed it every time. Now Qwen only runs scripts, macros and simple lookups, and anything that needs real reasoning goes to Claude or Codex. Claude handles flight tracking now.
-- **Only my account can command it.** Messages from any other Telegram user or email sender are ignored, and email commands need an explicit `/approve`.
+- **Only my account can command it.** Messages from any other Telegram user are ignored. Emails with the subject `[assistant]` only stage a document request, which runs after I reply `/approve <id>` on Telegram. The Claude bridge's direct email intake is switched off (`DIRECT_EMAIL_ENABLED = False` in `claude_bridge/inbox.py`): it trusted the From header, which can be forged, so I disabled it until it checks DKIM/SPF.
 - **The bridge always re-arms.** `inbox.py` exits when a message arrives so the Claude session wakes up. It must be restarted after every reply, or the bridge goes silent.
 - **All the models share one Obsidian vault.** It serves two purposes:
   - **An audit trail:** every agent logs what it did, when, and that it was the one who did it. When something breaks, I can trace it.

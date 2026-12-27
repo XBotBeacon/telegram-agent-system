@@ -26,6 +26,11 @@ from common import (email_accounts, is_for_claude, load_env, load_state,
 
 EMAIL_POLL_SECONDS = 60
 QUEUE_POLL_SECONDS = 5
+# Off: direct IMAP intake trusts the From header, which can be forged, so a
+# stranger's email could reach Claude as if the owner sent it. Telegram and the
+# assistant's Gmail path have stronger checks. Re-enable only with a real check
+# (DKIM/SPF pass or a shared secret).
+DIRECT_EMAIL_ENABLED = False
 ASSISTANT = r"C:\Users\you\OneDrive\Desktop\aiWork\assistant"
 ASSISTANT_PY = ASSISTANT + r"\.venv\Scripts\python.exe"
 ASSISTANT_OWNER = "you@example.com"  # its relay already covers this inbox
@@ -120,6 +125,8 @@ def main():
     env = load_env()
     state = load_state()
     accounts = [a for a in email_accounts(env) if a["address"].lower() != ASSISTANT_OWNER]
+    if not DIRECT_EMAIL_ENABLED:
+        accounts = []
 
     if baseline:
         report = {}
